@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Music Player</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .player-wrap {
+      width: 400px;
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    .album-art {
+      width: 100%;
+      height: 200px;
+      background: linear-gradient(135deg, #7F77DD, #534AB7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .album-art .music-icon {
+      font-size: 80px;
+      color: rgba(255,255,255,0.85);
+    }
+
+    .now-playing-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    .song-info {
+      padding: 20px 20px 0;
+      text-align: center;
+    }
+
+    .song-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #222;
+      margin-bottom: 4px;
+    }
+
+    .song-artist {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 16px;
+    }
+
+    .progress-section {
+      padding: 0 20px;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 5px;
+      background: #e0e0e0;
+      border-radius: 5px;
+      cursor: pointer;
+      position: relative;
+      margin-bottom: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #534AB7;
+      border-radius: 5px;
+      width: 0%;
+      transition: width 0.4s linear;
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 12px;
+      height: 12px;
+      background: #534AB7;
+      border-radius: 50%;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 16px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 0 20px;
+      margin-bottom: 14px;
+    }
+
+    .btn-ctrl {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #aaa;
+      font-size: 22px;
+      padding: 6px;
+      border-radius: 8px;
+      transition: color 0.15s;
+    }
+
+    .btn-ctrl:hover { color: #534AB7; }
+
+    .btn-play {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #534AB7;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .btn-play:hover { background: #3C3489; }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px;
+      margin-bottom: 10px;
+    }
+
+    .volume-row span { font-size: 18px; color: #aaa; }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      background: #e0e0e0;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      background: #534AB7;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .vol-val {
+      font-size: 12px;
+      color: #aaa;
+      min-width: 32px;
+    }
+
+    .playlist {
+      border-top: 1px solid #f0f0f0;
+      margin-top: 8px;
+    }
+
+    .pl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px 6px;
+    }
+
+    .pl-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #bbb;
+      letter-spacing: 0.06em;
+    }
+
+    .autoplay-btn {
+      font-size: 12px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #888;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .autoplay-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #5DCAA5;
+      display: inline-block;
+    }
+
+    .autoplay-dot.off { background: #ccc; }
+
+    .pl-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 20px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .pl-item:hover { background: #f7f7f7; }
+    .pl-item.active { background: #f3f1fd; }
+
+    .pl-num {
+      width: 20px;
+      font-size: 12px;
+      color: #bbb;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .pl-info { flex: 1; min-width: 0; }
+
+    .pl-name {
+      font-size: 14px;
+      color: #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pl-name.active-name { color: #534AB7; font-weight: 600; }
+
+    .pl-artist { font-size: 12px; color: #aaa; }
+
+    .pl-dur { font-size: 12px; color: #bbb; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<div class="player-wrap">
+
+  <!-- Album Art -->
+  <div class="album-art">
+    <div class="music-icon">🎵</div>
+    <span class="now-playing-badge" id="badge">♪ Now Playing</span>
+  </div>
+
+  <!-- Song Info -->
+  <div class="song-info">
+    <div class="song-title" id="title">Blinding Lights</div>
+    <div class="song-artist" id="artist">The Weeknd · Pop</div>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="progress-section">
+    <div class="progress-bar-wrap" id="pbar">
+      <div class="progress-fill" id="pfill"></div>
+    </div>
+    <div class="time-row">
+      <span id="cur">0:00</span>
+      <span id="dur">—</span>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn-ctrl" id="prevBtn" title="Previous">⏮</button>
+    <button class="btn-ctrl" title="Shuffle">🔀</button>
+    <button class="btn-play" id="playBtn" title="Play/Pause">
+      <span id="playIcon">▶</span>
+    </button>
+    <button class="btn-ctrl" title="Repeat">🔁</button>
+    <button class="btn-ctrl" id="nextBtn" title="Next">⏭</button>
+  </div>
+
+  <!-- Volume Control -->
+  <div class="volume-row">
+    <span>🔉</span>
+    <input type="range" min="0" max="100" value="80" id="volSlider" />
+    <span class="vol-val" id="volVal">80%</span>
+  </div>
+
+  <!-- Playlist -->
+  <div class="playlist">
+    <div class="pl-header">
+      <span class="pl-label">PLAYLIST</span>
+      <button class="autoplay-btn" id="autoBtn">
+        <span class="autoplay-dot" id="autoDot"></span>
+        <span id="autoLabel">Autoplay on</span>
+      </button>
+    </div>
+    <div id="plList"></div>
+  </div>
+
+</div>
+
+<script>
+  const tracks = [
+    { title: "Blinding Lights",  artist: "The Weeknd",                    genre: "Pop",   duration: 200 },
+    { title: "Shape of You",     artist: "Ed Sheeran",                    genre: "Pop",   duration: 234 },
+    { title: "Levitating",       artist: "Dua Lipa",                      genre: "Dance", duration: 203 },
+    { title: "Stay",             artist: "The Kid LAROI & Justin Bieber", genre: "Pop",   duration: 141 },
+    { title: "Peaches",          artist: "Justin Bieber",                 genre: "R&B",   duration: 197 },
+  ];
+
+  let current     = 0;
+  let playing     = false;
+  let currentTime = 0;
+  let autoplay    = true;
+  let timer       = null;
+
+  // Format seconds → m:ss
+  function fmt(s) {
+    return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  }
+
+  // Load a track by index
+  function loadTrack(i) {
+    current = i;
+    const t = tracks[i];
+    document.getElementById('title').textContent  = t.title;
+    document.getElementById('artist').textContent = t.artist + ' · ' + t.genre;
+    document.getElementById('dur').textContent    = fmt(t.duration);
+    currentTime = 0;
+    updateProgress();
+    renderPlaylist();
+  }
+
+  // Update progress bar and current time display
+  function updateProgress() {
+    const t   = tracks[current];
+    const pct = t.duration ? (currentTime / t.duration * 100) : 0;
+    document.getElementById('pfill').style.width = pct + '%';
+    document.getElementById('cur').textContent   = fmt(currentTime);
+  }
+
+  // Called every second while playing
+  function tick() {
+    currentTime++;
+    const t = tracks[current];
+    if (currentTime >= t.duration) {
+      currentTime = t.duration;
+      updateProgress();
+      if (autoplay) {
+        setTimeout(() => {
+          current = (current + 1) % tracks.length;
+          loadTrack(current);
+          startPlay();
+        }, 500);
+      } else {
+        stopPlay();
+      }
+      return;
+    }
+    updateProgress();
+  }
+
+  function startPlay() {
+    playing = true;
+    document.getElementById('playIcon').textContent = '⏸';
+    document.getElementById('badge').textContent    = '♪ Now Playing';
+    clearInterval(timer);
+    timer = setInterval(tick, 1000);
+    renderPlaylist();
+  }
+
+  function stopPlay() {
+    playing = false;
+    document.getElementById('playIcon').textContent = '▶';
+    document.getElementById('badge').textContent    = '♪ Paused';
+    clearInterval(timer);
+    renderPlaylist();
+  }
+
+  // Play / Pause button
+  document.getElementById('playBtn').addEventListener('click', () => {
+    if (playing) stopPlay(); else startPlay();
+  });
+
+  // Previous button
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    current = (current - 1 + tracks.length) % tracks.length;
+    loadTrack(current);
+    if (playing) startPlay();
+  });
+
+  // Next button
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    current = (current + 1) % tracks.length;
+    loadTrack(current);
+    if (playing) startPlay();
+  });
+
+  // Click on progress bar to seek
+  document.getElementById('pbar').addEventListener('click', function(e) {
+    const rect  = this.getBoundingClientRect();
+    const pct   = (e.clientX - rect.left) / rect.width;
+    currentTime = Math.round(pct * tracks[current].duration);
+    updateProgress();
+  });
+
+  // Volume slider
+  document.getElementById('volSlider').addEventListener('input', function() {
+    document.getElementById('volVal').textContent = this.value + '%';
+  });
+
+  // Autoplay toggle
+  document.getElementById('autoBtn').addEventListener('click', () => {
+    autoplay = !autoplay;
+    document.getElementById('autoDot').className    = 'autoplay-dot' + (autoplay ? '' : ' off');
+    document.getElementById('autoLabel').textContent = autoplay ? 'Autoplay on' : 'Autoplay off';
+  });
+
+  // Render playlist
+  function renderPlaylist() {
+    const list = document.getElementById('plList');
+    list.innerHTML = '';
+    tracks.forEach((t, i) => {
+      const div = document.createElement('div');
+      div.className = 'pl-item' + (i === current ? ' active' : '');
+      div.innerHTML = `
+        <span class="pl-num">${i === current && playing ? '🔊' : (i + 1)}</span>
+        <div class="pl-info">
+          <div class="pl-name ${i === current ? 'active-name' : ''}">${t.title}</div>
+          <div class="pl-artist">${t.artist}</div>
+        </div>
+        <span class="pl-dur">${fmt(t.duration)}</span>
+      `;
+      div.addEventListener('click', () => {
+        loadTrack(i);
+        startPlay();
+      });
+      list.appendChild(div);
+    });
+  }
+
+  // Initialize
+  loadTrack(0);
+</script>
+
+</body>
+</html>

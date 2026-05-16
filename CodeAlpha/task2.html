@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .calculator {
+      background: #16213e;
+      border-radius: 20px;
+      padding: 24px;
+      width: 320px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      border: 1px solid #0f3460;
+    }
+
+    /* ── Display ── */
+    .display {
+      background: #0f3460;
+      border-radius: 12px;
+      padding: 20px 16px 14px;
+      margin-bottom: 20px;
+      text-align: right;
+      min-height: 90px;
+    }
+
+    .expression {
+      font-size: 13px;
+      color: #a0aec0;
+      min-height: 20px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 6px;
+    }
+
+    .result {
+      font-size: 36px;
+      font-weight: 600;
+      color: #e2e8f0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: font-size 0.1s;
+    }
+
+    /* ── Keyboard hint ── */
+    .hint {
+      text-align: center;
+      font-size: 11px;
+      color: #4a5568;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Button Grid ── */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      height: 62px;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.08s;
+      font-family: inherit;
+    }
+
+    button:hover {
+      filter: brightness(1.15);
+    }
+
+    button:active {
+      transform: scale(0.94);
+    }
+
+    /* Number buttons */
+    .btn-num {
+      background: #1e3a5f;
+      color: #e2e8f0;
+    }
+
+    /* Function buttons (AC, ±, %) */
+    .btn-func {
+      background: #2d3748;
+      color: #a0aec0;
+      font-size: 14px;
+    }
+
+    /* Operator buttons */
+    .btn-op {
+      background: #e63946;
+      color: #fff;
+      font-size: 22px;
+    }
+
+    .btn-op.active {
+      background: #fff;
+      color: #e63946;
+    }
+
+    /* Equals button */
+    .btn-eq {
+      background: #e63946;
+      color: #fff;
+      font-size: 24px;
+    }
+
+    /* Zero spans 2 columns */
+    .span2 {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+
+  <!-- Display -->
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <p class="hint">⌨ Keyboard supported &nbsp;|&nbsp; Esc = Clear</p>
+
+  <!-- Buttons -->
+  <div class="btn-grid">
+    <!-- Row 1 -->
+    <button class="btn-func" onclick="handleAction('clear')">AC</button>
+    <button class="btn-func" onclick="handleAction('sign')">±</button>
+    <button class="btn-func" onclick="handleAction('percent')">%</button>
+    <button class="btn-op"  onclick="handleAction('op','÷')">÷</button>
+
+    <!-- Row 2 -->
+    <button class="btn-num" onclick="handleAction('num','7')">7</button>
+    <button class="btn-num" onclick="handleAction('num','8')">8</button>
+    <button class="btn-num" onclick="handleAction('num','9')">9</button>
+    <button class="btn-op"  onclick="handleAction('op','×')">×</button>
+
+    <!-- Row 3 -->
+    <button class="btn-num" onclick="handleAction('num','4')">4</button>
+    <button class="btn-num" onclick="handleAction('num','5')">5</button>
+    <button class="btn-num" onclick="handleAction('num','6')">6</button>
+    <button class="btn-op"  onclick="handleAction('op','−')">−</button>
+
+    <!-- Row 4 -->
+    <button class="btn-num" onclick="handleAction('num','1')">1</button>
+    <button class="btn-num" onclick="handleAction('num','2')">2</button>
+    <button class="btn-num" onclick="handleAction('num','3')">3</button>
+    <button class="btn-op"  onclick="handleAction('op','+')">+</button>
+
+    <!-- Row 5 -->
+    <button class="btn-num span2" onclick="handleAction('num','0')">0</button>
+    <button class="btn-num" onclick="handleAction('decimal')">.</button>
+    <button class="btn-eq"  onclick="handleAction('equals')">=</button>
+  </div>
+
+</div>
+
+<script>
+  // ── State ──
+  let current          = '0';
+  let previous         = '';
+  let operator         = null;
+  let justEvaled       = false;
+  let waitingForNext   = false;   // true after operator pressed
+
+  const resultEl    = document.getElementById('result');
+  const expressionEl = document.getElementById('expression');
+
+  // ── Helpers ──
+  function format(n) {
+    let s = parseFloat(n.toPrecision(12)).toString();
+    if (s.length > 14) s = n.toExponential(6);
+    return s;
+  }
+
+  function updateDisplay() {
+    resultEl.textContent = current;
+    // Shrink font if number is long
+    resultEl.style.fontSize =
+      current.length > 12 ? '18px' :
+      current.length > 9  ? '26px' :
+      current.length > 6  ? '30px' : '36px';
+  }
+
+  function highlightOp(op) {
+    document.querySelectorAll('.btn-op').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    if (op) {
+      document.querySelectorAll('.btn-op').forEach(btn => {
+        if (btn.textContent.trim() === op) btn.classList.add('active');
+      });
+    }
+  }
+
+  // ── Compute ──
+  function compute() {
+    let a = parseFloat(previous);
+    let b = parseFloat(current);
+    if (isNaN(a) || isNaN(b)) return;
+
+    let result;
+    if (operator === '+') result = a + b;
+    else if (operator === '−') result = a - b;
+    else if (operator === '×') result = a * b;
+    else if (operator === '÷') {
+      if (b === 0) {
+        current = 'Error';
+        previous = '';
+        operator = null;
+        expressionEl.textContent = '';
+        updateDisplay();
+        return;
+      }
+      result = a / b;
+    }
+
+    expressionEl.textContent = previous + ' ' + operator + ' ' + current + ' =';
+    current    = format(result);
+    previous   = '';
+    operator   = null;
+    justEvaled = true;
+    highlightOp(null);
+    updateDisplay();
+  }
+
+  // ── Main Handler ──
+  function handleAction(action, val) {
+
+    if (action === 'num') {
+      if (justEvaled || waitingForNext) {
+        current = val; justEvaled = false; waitingForNext = false;
+      } else {
+        current = (current === '0') ? val : current + val;
+      }
+      if (current.replace('-', '').replace('.', '').length > 14) return;
+      updateDisplay();
+    }
+
+    else if (action === 'decimal') {
+      if (justEvaled || waitingForNext) {
+        current = '0.'; justEvaled = false; waitingForNext = false;
+      } else if (!current.includes('.')) current += '.';
+      updateDisplay();
+    }
+
+    else if (action === 'op') {
+      if (operator && !justEvaled && !waitingForNext) compute();
+      previous = current; operator = val;
+      justEvaled = false; waitingForNext = true;
+      expressionEl.textContent = previous + ' ' + operator;
+      highlightOp(val);
+    }
+
+    else if (action === 'equals') {
+      if (!operator) return;
+      compute();
+    }
+
+    else if (action === 'clear') {
+      current    = '0';
+      previous   = '';
+      operator   = null;
+      justEvaled = false;
+      waitingForNext = false;
+      expressionEl.textContent = '';
+      highlightOp(null);
+      updateDisplay();
+    }
+
+    else if (action === 'sign') {
+      if (current !== '0' && current !== 'Error') {
+        current = current.startsWith('-') ? current.slice(1) : '-' + current;
+        updateDisplay();
+      }
+    }
+
+    else if (action === 'percent') {
+      let n = parseFloat(current);
+      if (!isNaN(n)) {
+        current = format(n / 100);
+        updateDisplay();
+      }
+    }
+  }
+
+  // ── Keyboard Support ──
+  document.addEventListener('keydown', function(e) {
+    const k = e.key;
+
+    if (k >= '0' && k <= '9')      handleAction('num', k);
+    else if (k === '.')            handleAction('decimal');
+    else if (k === '+')            handleAction('op', '+');
+    else if (k === '-')            handleAction('op', '−');
+    else if (k === '*')            handleAction('op', '×');
+    else if (k === '/') {
+      e.preventDefault();
+      handleAction('op', '÷');
+    }
+    else if (k === 'Enter' || k === '=') handleAction('equals');
+    else if (k === 'Backspace') {
+      if (current.length > 1) current = current.slice(0, -1);
+      else current = '0';
+      updateDisplay();
+    }
+    else if (k === 'Escape')       handleAction('clear');
+    else if (k === '%')            handleAction('percent');
+  });
+</script>
+
+</body>
+</html>
